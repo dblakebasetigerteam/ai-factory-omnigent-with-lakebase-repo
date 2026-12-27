@@ -7,13 +7,15 @@ def test_whitespace_only_title_rejected(client, title):
 
 
 def test_rejected_title_does_not_consume_id(client):
-    client.post("/tasks", json={"title": "  \t "})
-    resp = client.post("/tasks", json={"title": "real"})
-    assert resp.status_code == 201
-    first = resp.json()["id"]
-    resp2 = client.post("/tasks", json={"title": "next"})
-    assert resp2.json()["id"] == first + 1
-    assert [t["title"] for t in client.get("/tasks").json()] == ["real", "next"]
+    first = client.post("/tasks", json={"title": "first"})
+    assert first.status_code == 201
+    rejected = client.post("/tasks", json={"title": "  \t\n "})
+    assert rejected.status_code == 422
+    assert [t["title"] for t in client.get("/tasks").json()] == ["first"]
+    second = client.post("/tasks", json={"title": "second"})
+    assert second.status_code == 201
+    assert second.json()["id"] == first.json()["id"] + 1
+    assert [t["title"] for t in client.get("/tasks").json()] == ["first", "second"]
 
 
 def test_title_is_stripped(client):
